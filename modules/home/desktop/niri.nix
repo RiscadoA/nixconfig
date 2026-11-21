@@ -141,8 +141,8 @@ in
           "Mod+Shift+D".action.spawn = "${fuzzel-run}/bin/fuzzel-run";
           "Mod+C".action.spawn = [ "${pkgs.rofi}/bin/rofi" "-modi" "clipboard:cliphist-rofi-img" "-show" "clipboard" "-show-icons" ];
           "Mod+P".action.spawn = "rofi-pass";
-          "Print".action.spawn = "flameshot gui";
-          "Mod+Shift+P".action.spawn = "flameshot gui";
+          "Print".action.screenshot = [];
+          "Mod+Shift+P".action.screenshot = [];
 
           # Meta 
           "Mod+Shift+Slash".action.show-hotkey-overlay = [];

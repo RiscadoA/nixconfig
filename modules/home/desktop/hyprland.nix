@@ -56,8 +56,6 @@ in
           "$mod, O, pseudo,"
           "$mod, L, swapsplit,"
           "$mod, Return, exec, kitty"
-          ", Print, exec, flameshot gui"
-          "$mod SHIFT, P, exec, flameshot gui"
 
           # Move focus with arrow keys
           "$mod, left, movefocus, l"
@@ -115,15 +113,6 @@ in
 
           # Fix some dragging issues with XWayland
           "no_focus on, match:class ^$, match:title ^$, match:xwayland 1, match:float 1, match:fullscreen 0, match:pin 0"
-
-          # Fix flameshot
-          "move 0 0, match:title (flameshot)"
-          "pin on, match:title (flameshot)"
-          "decorate off, match:title (flameshot)"
-          "stay_focused on, match:title (flameshot)"
-          "float on, match:title (flameshot)"
-          "opaque on, match:title (flameshot)"
-          "no_anim on, match:title (flameshot)"
 
           # Make some apps transparent
           "opacity 0.9, match:class kitty"

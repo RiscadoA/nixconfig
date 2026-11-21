@@ -25,7 +25,6 @@
       hyprlock.suspend = true;
 
       services = {
-        flameshot.scaleFactor = 0.5;
         low-battery-notifier.enable = true;
       };
     };

@@ -24,7 +24,6 @@ in
 
         services = {
           wallpaper.enable = true;
-          flameshot.enable = true;
         };
 
         apps = {
