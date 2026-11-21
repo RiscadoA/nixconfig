@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+release_file="$(dirname "$0")/../packages/opencode/release.json"
+release_json=$(curl -fsSL 'https://api.github.com/repos/anomalyco/opencode/releases?per_page=100' |
+  jq -e '
+    def asset($name):
+      first(.assets[] | select(.name == $name and (.digest // "" | test("^sha256:[0-9a-f]{64}$"))))
+      | {name, hash: .digest};
+
+    map(select(.tag_name | test("^v2\\.[0-9]+\\.[0-9]+$"))
+      | select(.draft == false and .prerelease == false))
+    | max_by(.tag_name | ltrimstr("v") | split(".") | map(tonumber))
+    | select(. != null)
+    | {
+        version: (.tag_name | ltrimstr("v")),
+        assets: {
+          "x86_64-linux": asset("opencode-linux-x64.tar.gz"),
+          "aarch64-linux": asset("opencode-linux-arm64.tar.gz")
+        }
+      }
+  ')
+
+if ! jq -e --argjson release "$release_json" '. == $release' "$release_file" >/dev/null; then
+  printf '%s\n' "$release_json" > "$release_file"
+fi
+jq -r '"OpenCode package pin: " + .version' "$release_file"

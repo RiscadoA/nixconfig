@@ -6,6 +6,8 @@
 # Extra packages.
 
 { packageDir, ... }: final: prev: rec {
+  opencode-upstream = final.callPackage (packageDir + /opencode) { };
+
   dmenu = prev.dmenu.overrideAttrs (oldAttrs: rec {
     patches = [
       "${packageDir}/dmenu/colors.patch"
