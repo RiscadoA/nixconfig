@@ -14,6 +14,8 @@ in
   options.modules.desktop.apps.opencode.enable = mkEnableOption "opencode";
 
   config = mkIf cfg.enable {
+    home.packages = [ pkgs.uv ];
+
     programs.opencode = {
       enable = true;
       package = pkgs.opencode-upstream;
@@ -25,8 +27,19 @@ in
         "grep *" = "allow";
       };
       settings.mcp.servers.blender = {
-        type = "remote";
-        url = "http://localhost:9876/mcp";
+        type = "local";
+        command = [
+          "${pkgs.uv}/bin/uv"
+          "tool"
+          "run"
+          "--from"
+          "git+https://projects.blender.org/lab/blender_mcp.git@v1.0.3#subdirectory=mcp"
+          "blender-mcp"
+        ];
+        environment = {
+          BLENDER_MCP_HOST = "localhost";
+          BLENDER_MCP_PORT = "9876";
+        };
       };
     };
   };
