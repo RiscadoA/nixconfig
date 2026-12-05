@@ -24,6 +24,10 @@ in
         "timew *" = "allow";
         "grep *" = "allow";
       };
+      settings.mcp.servers.blender = {
+        type = "remote";
+        url = "http://localhost:9876/mcp";
+      };
     };
   };
 }
