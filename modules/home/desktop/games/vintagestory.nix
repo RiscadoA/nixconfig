@@ -10,6 +10,14 @@ let
   inherit (lib) mkEnableOption mkOption types mkIf;
   inherit (builtins) fetchurl;
   cfg = config.modules.desktop.games.vintagestory;
+
+  vintagestory = pkgs.unstable.vintagestory.overrideAttrs (oldAttrs: rec {
+    version = "1.23.0-pre.3";
+    src = pkgs.fetchurl {
+      url = "https://cdn.vintagestory.at/gamefiles/pre/vs_client_linux-x64_${version}.tar.gz";
+      hash = "sha256-acR/QzxwYxiGOaXEUFFUzg2+oadrnn0avi48lHgUUQM=";
+    };
+  });
 in
 {
   options.modules.desktop.games.vintagestory.enable = mkEnableOption "vintagestory";
@@ -18,7 +26,7 @@ in
     home.packages = [
       (pkgs.symlinkJoin {
         name = "vintagestory";
-        paths = [ pkgs.unstable.vintagestory ];
+        paths = [ vintagestory ];
         buildInputs = [ pkgs.makeWrapper ];
         postBuild = ''
           wrapProgram $out/bin/vintagestory \
