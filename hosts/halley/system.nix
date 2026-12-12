@@ -46,7 +46,6 @@
       };
     };
 
-    initrd.systemd.enable = true;
     kernelPackages = pkgs.linuxPackages_latest;
 
     kernelParams = [ "quiet" "amdgpu.sg_display=0" ];
