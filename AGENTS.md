@@ -6,6 +6,7 @@
 - This checkout is a **pure jj repo** (no git colocation): the git repository is hidden inside `.jj/`, so `git` commands fail with `fatal: not a git repository` by design. That is expected, not an error.
 - The remote is a git remote on GitHub and works through `jj git push` / `jj git pull` (or `jj git fetch`).
 - Only fall back to `git` if `jj` is not available at all (e.g. on a machine where jj is not installed).
+- After making a requested configuration change, always commit and push it with `jj` without asking for permission.
 
 ## Module System
 
