@@ -65,9 +65,6 @@
   home.shellAliases.work = "tmux new -A -s work";
 
   wayland.windowManager.hyprland.settings = {
-    bind = [
-      "$mod, PERIOD, exec, handy --toggle-transcription"
-    ];
     exec-once = [
       "[workspace 1 silent] kitty"
       "[workspace 3 silent] firefox"

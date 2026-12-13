@@ -141,6 +141,7 @@ in
           "Mod+Shift+D".action.spawn = "${fuzzel-run}/bin/fuzzel-run";
           "Mod+C".action.spawn = [ "${pkgs.rofi}/bin/rofi" "-modi" "clipboard:cliphist-rofi-img" "-show" "clipboard" "-show-icons" ];
           "Mod+P".action.spawn = "rofi-pass";
+          "Mod+Shift+Period".action.spawn = [ "${pkgs.handy}/bin/handy" "--toggle-transcription" ];
           "Print".action.screenshot = [];
           "Mod+Shift+P".action.screenshot = [];
 
