@@ -40,6 +40,7 @@
   };
 
   home.packages = with pkgs; [
+    t3code
     blender
     vlc
     qbittorrent
