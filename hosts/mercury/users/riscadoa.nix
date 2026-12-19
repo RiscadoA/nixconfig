@@ -48,7 +48,6 @@
 
   home.packages = with pkgs; [
     t3code
-    handy
     wtype
     timewarrior
     xournalpp
