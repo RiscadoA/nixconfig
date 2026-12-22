@@ -18,6 +18,7 @@ in
         zed.enable = true;
         opencode.enable = true;
         codex.enable = true;
+        claude-code.enable = true;
         pi.enable = true;
         nono = {
           enable = true;
