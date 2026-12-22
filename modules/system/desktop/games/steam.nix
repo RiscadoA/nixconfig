@@ -39,10 +39,10 @@ in
       package = pkgs.steam.override {
         extraPkgs = pkgs: with pkgs; [
           pkgsi686Linux.libpulseaudio
-          xorg.libXcursor
-          xorg.libXi
-          xorg.libXinerama
-          xorg.libXScrnSaver
+          libxcursor
+          libxi
+          libxinerama
+          libxscrnsaver
           libpng
           libpulseaudio
           libvorbis

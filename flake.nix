@@ -43,6 +43,8 @@
           "electron-25.9.0"
           "dotnet-runtime-7.0.20" # Required for vintage story
         ];
+        # Gemini CLI is still wanted locally; silence its upstream removal notice.
+        config.problems.handlers."gemini-cli".removal = "ignore";
         overlays = extraOverlays ++ (attrValues self.overlays);
       };
 

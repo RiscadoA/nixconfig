@@ -39,7 +39,7 @@ in
       enable = true;
     };
 
-    programs.regreet = {
+    services.displayManager.regreet = {
       enable = true;
       theme = {
         package = pkgs.tokyonight-gtk-theme;

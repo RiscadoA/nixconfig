@@ -29,8 +29,8 @@ in
     programs.rofi = {
       enable = true;
       package = pkgs.rofi;
-      location = "center";
-      extraConfig = {
+      settings = {
+        location = 0;
         case-sensitive = false;
       };
       theme = "${configDir}/rofi.rasi";

@@ -32,6 +32,7 @@ in
     home.sessionVariables.GTK_THEME = "Tokyonight-Dark";
   
     home.pointerCursor = {
+      enable = true;
       name = "Bibata-Original-Classic";
       package = pkgs.bibata-cursors;
       size = 24;

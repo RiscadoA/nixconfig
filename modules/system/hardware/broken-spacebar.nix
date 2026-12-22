@@ -15,7 +15,7 @@ in
 
   config = mkIf cfg.enable {
     services.xserver.displayManager.sessionCommands = ''
-      ${pkgs.xorg.xmodmap}/bin/xmodmap -e 'keycode 135=space'
+      ${pkgs.xmodmap}/bin/xmodmap -e 'keycode 135=space'
     '';
     # ${pkgs.xorg.xmodmap}/bin/xmodmap -e 'keycode 65='
   };
