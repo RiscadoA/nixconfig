@@ -51,17 +51,12 @@
     recommendedTlsSettings = true;
   };
 
-  networking.firewall.trustedInterfaces = [ "tailscale0" ];
-
-  # Automatic updates & garbage collection.
-  system.autoUpgrade = {
-    enable = true;
-    flake = "github:RiscadoA/nixconfig";
-    # Deploy exactly what is pushed to GitHub; never bump inputs on the box.
-    # Bump the lock manually with `nix flake update` when desired.
-    upgrade = false;
-    runGarbageCollection = true;
+  networking.firewall.interfaces.tailscale0 = {
+    allowedTCPPorts = [ 22 53 80 443 22000 ];
+    allowedUDPPorts = [ 53 22000 ];
   };
+
+  imports = [ ./deployment.nix ];
 
   nix.gc = {
     automatic = true;
@@ -84,7 +79,16 @@
     };
   };
 
-  services.openssh.enable = true;
+  services.openssh = {
+    enable = true;
+    openFirewall = false;
+    settings = {
+      PasswordAuthentication = false;
+      KbdInteractiveAuthentication = false;
+      PermitRootLogin = "no";
+      AllowUsers = [ "riscadoa" ];
+    };
+  };
   services.syncthing.enable = true;
 
   services.postgresql = {
@@ -96,24 +100,26 @@
     package = pkgs.unstable.actual-server;
     enable = true;
     settings.port = 3000;
+    settings.hostname = "127.0.0.1";
   };
   security.acme.certs."actual.home.riscadoa.com".domain = "actual.home.riscadoa.com";
   services.nginx.virtualHosts."actual.home.riscadoa.com" = {
     useACMEHost = "actual.home.riscadoa.com";
     forceSSL = true;
-    locations."/".proxyPass = "http://localhost:3000";
+    locations."/".proxyPass = "http://127.0.0.1:3000";
   };
 
   services.mealie = {
     enable = true;
     port = 3001;
+    listenAddress = "127.0.0.1";
     database.createLocally = true;
   };
   security.acme.certs."mealie.home.riscadoa.com".domain = "mealie.home.riscadoa.com";
   services.nginx.virtualHosts."mealie.home.riscadoa.com" = {
     useACMEHost = "mealie.home.riscadoa.com";
     forceSSL = true;
-    locations."/".proxyPass = "http://localhost:3001";
+    locations."/".proxyPass = "http://127.0.0.1:3001";
   };
 
   services.cloudflared = {

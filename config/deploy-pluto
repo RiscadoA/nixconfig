@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(jj root)"
+jj git fetch --remote origin
+rev=$(jj log --no-graph -r 'main & main@origin & @- & ~conflicts()' -T commit_id)
+if [[ ! $rev =~ ^[a-f0-9]{40}$ ]] || [[ -n $(jj diff --summary) ]]; then
+  echo "Start from a clean working copy directly above the reviewed, pushed main." >&2
+  exit 1
+fi
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+mkdir "$tmp/tree"
+jj file list -T 'path ++ "\0"' | tar --null -T - -cf - | tar -xf - -C "$tmp/tree"
+hash=$(nix hash path "$tmp/tree")
+printf '%s %s %s\n' "$(date +%s)" "$rev" "$hash" > "$tmp/manifest"
+jj log --no-graph -r "$rev" -T 'commit_id ++ " " ++ description'
+read -rp "Authorize this revision for Pluto? Type deploy: " approval
+[[ $approval == deploy ]]
+ssh-keygen -Y sign -f "${PLUTO_KEY:-$HOME/.ssh/id_ed25519.pub}" -n nixconfig-pluto "$tmp/manifest"
+ssh-keygen -Y verify -f hosts/pluto/allowed-signers -I pluto -n nixconfig-pluto \
+  -s "$tmp/manifest.sig" < "$tmp/manifest"
+cat "$tmp/manifest" "$tmp/manifest.sig" > pluto.release
+jj commit pluto.release -m "Authorize Pluto revision $rev"
+jj bookmark move main --to @-
+jj git push --remote origin --bookmark main

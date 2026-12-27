@@ -5,7 +5,7 @@
 #
 # Home configuration for user 'riscadoa' on mercury.
 
-{ pkgs, config, ... }:
+{ pkgs, config, configDir, ... }:
 {
   user = {
     isNormalUser = true;
@@ -47,6 +47,7 @@
   };
 
   home.packages = with pkgs; [
+    (writeShellScriptBin "deploy-pluto" (builtins.readFile (configDir + "/deploy-pluto")))
     t3code
     wtype
     timewarrior
