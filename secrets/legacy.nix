@@ -14,5 +14,4 @@ in {
   "gmail-password.age".publicKeys = users ++ personalSystems;
   "pluto/cloudflare-dns-api-token.age".publicKeys = users ++ [ plutoSystem ];
   "pluto/cloudflared-credentials.json.age".publicKeys = users ++ [ plutoSystem ];
-  "pluto/immich-gocryptfs-password.age".publicKeys = users ++ [ plutoSystem ];
 }
