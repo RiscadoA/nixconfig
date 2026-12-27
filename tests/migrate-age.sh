@@ -19,8 +19,7 @@ for local_host in mercury halley; do (
     age-keygen -y "$keys/$host.agekey" > "$keys/$host.pub"
   done
   printf 'disposable\0fixture\n' > fixture
-  for name in gmail-username gmail-password pluto/cloudflare-dns-api-token \
-    pluto/cloudflared-credentials.json; do
+  for name in gmail-username gmail-password pluto/cloudflare-dns-api-token; do
     AGE_PQC_REQUIRED=ALLOW_INSECURE age -R "$HOME/.ssh/id_ed25519.pub" -o "secrets/$name.age" fixture
   done
   sha256sum secrets/*.age secrets/pluto/*.age > before

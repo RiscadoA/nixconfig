@@ -1,7 +1,7 @@
 # Migrating agenix to post-quantum age
 
 Use three separate native age identities. Mercury and Halley can decrypt all
-four files. Pluto can decrypt only the two files under `pluto/`. Waybar uses
+three files. Pluto can decrypt only the DNS token under `pluto/`. Waybar uses
 the desktop user's identity. Keep private keys outside this repository, the
 Nix store and chat. Back up the keys on encrypted offline storage.
 
@@ -65,10 +65,10 @@ nix develop -c python3 bin/migrate-age
 jj diff --stat
 ```
 
-Expect four changed ciphertexts and one new public recipients.json. The
+Expect three changed ciphertexts and one new public recipients.json. The
 helper checks every plaintext in memory before installing the batch. The
 JSON file switches both NixOS and Home Manager to PQ-only identities.
-Keep all five changes together. If interrupted, inspect the working copy
+Keep all four changes together. If interrupted, inspect the working copy
 before rebuilding. Keep the prior encrypted revision and SSH keys for recovery.
 
 ## 3. Verify before pushing
@@ -83,7 +83,7 @@ ssh riscadoa@100.126.246.110 'mkdir -m 700 ~/age-check'
 scp secrets/pluto/*.age riscadoa@100.126.246.110:age-check/
 ```
 
-On the other desktop in the shell from step 1, expect four successful decryptions.
+On the other desktop in the shell from step 1, expect three successful decryptions.
 
 ```sh
 for f in ~/age-check/*.age; do
@@ -91,7 +91,7 @@ for f in ~/age-check/*.age; do
 done
 ```
 
-On Pluto in the shell from step 1, expect two.
+On Pluto in the shell from step 1, expect one.
 
 ```sh
 for f in ~/age-check/*.age; do
@@ -109,7 +109,7 @@ jj git push --remote origin --bookmark main
 
 Rebuild Mercury and Halley from the updated checkout. Follow the
 [Pluto release procedure](../README.md#pluto-releases) and verify the timer,
-Cloudflare tunnel, ACME renewal and both Gmail widgets.
+ACME renewal and both Gmail widgets.
 
 ## 4. Rotate historical credentials
 
@@ -127,5 +127,5 @@ EDITOR='vim -n -i NONE -u NONE' agenix -i ~/.config/agenix/identity.agekey -e gm
 ```
 
 Repeat the review, push and desktop rebuild steps before revoking the old
-app password. Rotate the scoped Cloudflare DNS token and tunnel credential
+app password. Rotate the scoped Cloudflare DNS token
 separately.

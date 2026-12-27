@@ -11,5 +11,4 @@ assert keys.mercury != keys.halley && !(builtins.elem keys.pluto users);
   "gmail-username.age".publicKeys = users;
   "gmail-password.age".publicKeys = users;
   "pluto/cloudflare-dns-api-token.age".publicKeys = server;
-  "pluto/cloudflared-credentials.json.age".publicKeys = server;
 }

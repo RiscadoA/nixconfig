@@ -17,8 +17,6 @@
       owner = "nginx";
       group = "nginx";
     };
-
-    cloudflared-credentials.file = "${secrets}/pluto/cloudflared-credentials.json.age";
   };
 
   boot.tmp.cleanOnBoot = true;
@@ -125,13 +123,4 @@
     forceSSL = true;
     locations."/".proxyPass = "http://127.0.0.1:3001";
   };
-
-  services.cloudflared = {
-    enable = true;
-    tunnels."248c8d02-aa20-4b78-bd43-ff97dc766b78" = {
-      credentialsFile = config.age.secrets.cloudflared-credentials.path;
-      default = "http_status:404";
-    };
-  };
 }
-
