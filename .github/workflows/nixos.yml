@@ -22,6 +22,8 @@ jobs:
       - name: Refresh pinned inputs
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: nix flake update
+      - name: Test Pluto deployment checks
+        run: bash tests/pluto-deploy.sh
       - name: Evaluate both systems and build Pluto
         run: |
           nix eval --raw --no-update-lock-file .#nixosConfigurations.mercury.config.system.build.toplevel.drvPath

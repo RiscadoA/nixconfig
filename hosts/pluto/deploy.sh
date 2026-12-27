@@ -17,6 +17,21 @@ if (( issued <= last )); then exit 0; fi
 now=$(date +%s)
 (( issued <= now + 300 && now - issued < 86400 ))
 
+# The approval commit is separate. Check the source revision it authorizes.
+api=https://api.github.com/repos/RiscadoA/nixconfig/actions/workflows/nixos.yml/runs
+curl -fsS --max-time 45 --max-filesize 1048576 -o runs.json \
+  "$api?event=push&branch=main&head_sha=$rev&per_page=1"
+if ! jq -e --arg rev "$rev" '
+  .workflow_runs[0] |
+  .head_sha == $rev and .head_branch == "main" and .event == "push" and
+  .head_repository.full_name == "RiscadoA/nixconfig" and
+  .path == ".github/workflows/nixos.yml" and
+  .status == "completed" and .conclusion == "success"
+' runs.json > /dev/null; then
+  echo "Waiting for successful NixOS push CI for $rev"
+  exit 0
+fi
+
 # Verify the unpacked tree before allowing Nix to evaluate the flake.
 src=$(nix store prefetch-file --unpack --json --expected-hash "$hash" \
   "https://codeload.github.com/RiscadoA/nixconfig/tar.gz/$rev" | jq -er .storePath)

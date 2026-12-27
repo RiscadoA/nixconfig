@@ -22,7 +22,7 @@
     wantedBy = [ "timers.target" ];
     timerConfig = {
       OnBootSec = "5min";
-      OnUnitInactiveSec = "15min";
+      OnUnitInactiveSec = "2min";
     };
   };
 }
