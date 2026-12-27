@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Run from the checkout root with nix develop -c python3 bin/migrate-age."""
+import argparse
 import json
 import os
 from pathlib import Path
 import re
+import socket
 import subprocess
 import tempfile
 
@@ -20,11 +22,15 @@ def run(*args, data=None, pq=False):
                           check=True, env=env).stdout
 
 
-def migrate():
+def migrate(local):
     if marker.exists():
         raise SystemExit("PQ recipients already installed. Refusing to overwrite them.")
-    keys = {"mercury": run("age-keygen", "-y", identity).decode().strip()}
-    for host in ("halley", "pluto"):
+    peer = "halley" if local == "mercury" else "mercury"
+    for path in (identity, old, keydir / f"{peer}.pub", keydir / "pluto.pub"):
+        if not path.is_file():
+            raise SystemExit(f"Missing {path}. Follow step 1 or 2 in secrets/README.md.")
+    keys = {local: run("age-keygen", "-y", identity).decode().strip()}
+    for host in (peer, "pluto"):
         keys[host] = (keydir / (host + ".pub")).read_text().strip()
     if len(set(keys.values())) != 3:
         raise SystemExit("Each machine needs its own key.")
@@ -71,9 +77,15 @@ def migrate():
                 for backup, dest in moved:
                     os.replace(backup, dest)
             raise
-    print("Local migration complete. Verify on Halley and Pluto before pushing.")
+    print(f"Local migration complete. Verify on {peer} and Pluto before pushing.")
 
 
 if __name__ == "__main__":
     os.umask(0o077)
-    migrate()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--host", default=socket.gethostname().split(".")[0],
+                        help="local desktop (defaults to the system hostname)")
+    host = parser.parse_args().host
+    if host not in ("halley", "mercury"):
+        parser.error("Run on Halley or Mercury, or specify --host halley or --host mercury.")
+    migrate(host)

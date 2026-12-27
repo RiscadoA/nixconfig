@@ -16,6 +16,9 @@ agebin=$(nix build --no-link --print-out-paths github:NixOS/nixpkgs/ff8c1669a92f
 ```
 
 On **Mercury and Halley**, as riscadoa, run the following separately on each.
+If you already generated identity.agekey, skip the generation line and
+derive recipient.pub from your existing identity, even if you previously
+saved the public key as halley.pub.
 
 ```sh
 umask 077
@@ -37,19 +40,24 @@ sha256sum ~/pluto-age.pub
 If a key already exists, stop and check its origin. Never overwrite it.
 Only the public recipient starts with `age1pq1`.
 
-## 2. Migrate on Mercury
+## 2. Migrate on Halley or Mercury
 
 From the repository root, copy only the public recipients. Compare the
 checksums with the values displayed on the original machines.
 
 ```sh
-ssh riscadoa@100.110.14.22 'cat ~/.config/agenix/recipient.pub' > ~/.config/agenix/halley.pub
+case "$(hostname -s)" in
+  halley) peer=mercury; peer_ip=100.124.202.87 ;;
+  mercury) peer=halley; peer_ip=100.110.14.22 ;;
+esac
+
+ssh "riscadoa@$peer_ip" 'cat ~/.config/agenix/recipient.pub' > ~/.config/agenix/"$peer".pub
 ssh riscadoa@100.126.246.110 'cat ~/pluto-age.pub' > ~/.config/agenix/pluto.pub
-sha256sum ~/.config/agenix/{halley,pluto}.pub
+sha256sum ~/.config/agenix/"$peer".pub ~/.config/agenix/pluto.pub
 jj status
 ```
 
-Start with a clean checkout. Use the existing Mercury SSH identity to read
+Start with a clean checkout. The helper detects the local hostname and uses ~/.ssh/id_ed25519 to read
 the old files. Legacy age warnings are expected for these last decryptions.
 
 ```sh
@@ -65,17 +73,17 @@ before rebuilding. Keep the prior encrypted revision and SSH keys for recovery.
 
 ## 3. Verify before pushing
 
-Send only ciphertext for testing. On Mercury, with the new files still local,
-copy the relevant files into fresh private directories on Halley and Pluto.
+Send only ciphertext for testing. In the same shell as step 2,
+copy the relevant files into fresh private directories on the other desktop and Pluto.
 
 ```sh
-ssh riscadoa@100.110.14.22 'mkdir -m 700 ~/age-check'
-scp secrets/*.age secrets/pluto/*.age riscadoa@100.110.14.22:age-check/
+ssh "riscadoa@$peer_ip" 'mkdir -m 700 ~/age-check'
+scp secrets/*.age secrets/pluto/*.age "riscadoa@${peer_ip}:age-check/"
 ssh riscadoa@100.126.246.110 'mkdir -m 700 ~/age-check'
 scp secrets/pluto/*.age riscadoa@100.126.246.110:age-check/
 ```
 
-On Halley in the shell from step 1, expect five successful decryptions.
+On the other desktop in the shell from step 1, expect five successful decryptions.
 
 ```sh
 for f in ~/age-check/*.age; do
@@ -91,7 +99,7 @@ for f in ~/age-check/*.age; do
 done
 ```
 
-Only after all checks pass, run on Mercury from a cleanly based main checkout.
+Only after all checks pass, run on the initiating desktop from a cleanly based main checkout.
 
 ```sh
 jj commit secrets -m "Re-encrypt agenix secrets for native PQ identities"
@@ -108,7 +116,7 @@ Cloudflare tunnel, ACME renewal and both Gmail widgets.
 Old ciphertext remains in history. Issue replacements, deploy and test each
 replacement, then revoke the old credential. For Gmail IMAP, check whether
 Waybar uses a [Google app password](https://support.google.com/accounts/answer/185833).
-If so replace that app password. On Mercury after migration, use a local
+If so replace that app password. On either desktop after migration, use a local
 editor without swap or backup files and a private runtime directory.
 
 ```sh
