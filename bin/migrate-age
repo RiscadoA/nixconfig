@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Run from the checkout root with nix develop -c python3 bin/migrate-age."""
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+
+root = Path("secrets")
+keydir = Path.home() / ".config/agenix"
+identity = keydir / "identity.agekey"
+old = Path.home() / ".ssh/id_ed25519"
+marker = root / "recipients.json"
+
+
+def run(*args, data=None, pq=False):
+    env = dict(os.environ, AGE_PQC_REQUIRED="YES" if pq else "ALLOW_ONLY_DECRYPT")
+    return subprocess.run(args, input=data, stdout=subprocess.PIPE,
+                          check=True, env=env).stdout
+
+
+def migrate():
+    if marker.exists():
+        raise SystemExit("PQ recipients already installed. Refusing to overwrite them.")
+    keys = {"mercury": run("age-keygen", "-y", identity).decode().strip()}
+    for host in ("halley", "pluto"):
+        keys[host] = (keydir / (host + ".pub")).read_text().strip()
+    if len(set(keys.values())) != 3:
+        raise SystemExit("Each machine needs its own key.")
+    for host, key in keys.items():
+        if not re.fullmatch("age1pq1[a-z0-9]+", key):
+            raise SystemExit(f"Expected a single public PQ recipient for {host}.")
+        run("age", "-r", key, data=b"recipient check", pq=True)
+
+    # Stage only ciphertext and public metadata outside the checkout.
+    with tempfile.TemporaryDirectory(dir=Path.cwd().parent) as tmp:
+        stage = Path(tmp)
+        (stage / "recipients.json").write_text(json.dumps(keys, indent=2) + "\n")
+        rules = stage / "secrets.nix"
+        rules.write_bytes((root / "secrets.nix").read_bytes())
+        policy = json.loads(run("nix-instantiate", "--eval", "--strict", "--json", rules))
+        files = {str(f.relative_to(root)) for f in root.rglob("*.age")}
+        if set(policy) != files:
+            raise SystemExit("Rules and encrypted files differ. Check the inventory.")
+        for name in sorted(files):
+            recipients = policy[name]["publicKeys"]
+            args = [arg for key in recipients for arg in ("-r", key)]
+            clear = run("age", "-d", "-i", old, root / name)
+            encrypted = run("age", *args, data=clear, pq=True)
+            if run("age", "-d", "-i", identity, data=encrypted, pq=True) != clear:
+                raise SystemExit(f"Verification failed for {name}")
+            info = json.loads(run("age-inspect", "--json", data=encrypted))
+            if info["postquantum"] != "yes" or len(info["stanza_types"]) != len(recipients):
+                raise SystemExit(f"Unexpected encryption header for {name}")
+            (stage / name).parent.mkdir(exist_ok=True)
+            (stage / name).write_bytes(encrypted)
+            print("Verified", name)
+
+        # Keep the original encrypted files until the whole batch is installed.
+        moved = []
+        try:
+            for name in sorted(files):
+                backup = stage / (name + ".old")
+                os.link(root / name, backup)
+                moved.append((backup, root / name))
+                os.replace(stage / name, root / name)
+            os.replace(stage / "recipients.json", marker)
+        except BaseException:
+            if not marker.exists():
+                for backup, dest in moved:
+                    os.replace(backup, dest)
+            raise
+    print("Local migration complete. Verify on Halley and Pluto before pushing.")
+
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    migrate()

@@ -1,18 +1,16 @@
+# The migration installs recipients.json only after verifying all ciphertexts.
+if !builtins.pathExists ./recipients.json then import ./legacy.nix else
 let
-  halleyUser = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII2XO/jdop0eYTD63tm6Rb7IJ/rhi2P5nPsQYgHOexnB";
-  mercuryUser = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILtwxzyXwqiJWEr3s2lj70NTzFg4KNGNRsMtdRQmm/Ql";
-  users = [ halleyUser mercuryUser ];
-
-  halleySystem = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEygBeCt8uYEA7iD41Y6CDyT7EP0JyMNruA/x3IRYPnK";
-  mercurySystem = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHvn+SBdLErv31xq8raKu7vh6XJm+yL0cCc+HTI3litU";
-  plutoSystem = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIO32MFZZH2LyLlvw+AYij0/Xy7PCnlctgr2NmT6SEzyh";
-  personalSystems = [ halleySystem ];
-  serverSystems = [ plutoSystem ];
-  systems = personalSystems ++ serverSystems;
-in {
-  "gmail-username.age".publicKeys = users ++ personalSystems;
-  "gmail-password.age".publicKeys = users ++ personalSystems;
-  "pluto/cloudflare-dns-api-token.age".publicKeys = users ++ [ plutoSystem ];
-  "pluto/cloudflared-credentials.json.age".publicKeys = users ++ [ plutoSystem ];
-  "pluto/immich-gocryptfs-password.age".publicKeys = users ++ [ plutoSystem ];
+  keys = builtins.fromJSON (builtins.readFile ./recipients.json);
+  users = [ keys.mercury keys.halley ];
+  server = users ++ [ keys.pluto ];
+in
+assert builtins.all (key: builtins.match "age1pq1[a-z0-9]+" key != null) server;
+assert keys.mercury != keys.halley && !(builtins.elem keys.pluto users);
+{
+  "gmail-username.age".publicKeys = users;
+  "gmail-password.age".publicKeys = users;
+  "pluto/cloudflare-dns-api-token.age".publicKeys = server;
+  "pluto/cloudflared-credentials.json.age".publicKeys = server;
+  "pluto/immich-gocryptfs-password.age".publicKeys = server;
 }

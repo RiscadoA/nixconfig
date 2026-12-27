@@ -7,6 +7,10 @@
     };
   };
 
+  age.identityPaths = lib.mkIf (builtins.pathExists (secrets + "/recipients.json")) [
+    "/var/lib/agenix/identity.agekey"
+  ];
+
   age.secrets = {
     cloudflare-dns-api-token = {
       file = "${secrets}/pluto/cloudflare-dns-api-token.age";

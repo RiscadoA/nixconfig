@@ -22,6 +22,10 @@ jobs:
       - name: Refresh pinned inputs
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: nix flake update
+      - name: Test age migration with disposable keys
+        run: |
+          nix develop -c bash tests/migrate-age.sh
+          nix develop -c bash tests/check-age.sh
       - name: Test Pluto deployment checks
         run: bash tests/pluto-deploy.sh
       - name: Evaluate both systems and build Pluto

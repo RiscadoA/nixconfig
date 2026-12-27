@@ -82,6 +82,10 @@ in
   };
 
   config = mkIf cfg.enable {
+    age.identityPaths = mkIf (cfg.gmail && builtins.pathExists (secrets + "/recipients.json")) [
+      "${config.home.homeDirectory}/.config/agenix/identity.agekey"
+    ];
+
     age.secrets = mkIf cfg.gmail {
       gmail-username.file = "${secrets}/gmail-username.age";
       gmail-password.file = "${secrets}/gmail-password.age";

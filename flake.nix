@@ -142,6 +142,8 @@
       devShells.x86_64-linux.default = (pkgs "x86_64-linux").mkShell {
         packages = [
           inputs.agenix.packages.x86_64-linux.default
+          (pkgs "x86_64-linux").age
+          (pkgs "x86_64-linux").python3
         ];
       };
     };
