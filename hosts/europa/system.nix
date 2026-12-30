@@ -50,10 +50,14 @@ in
   # The SD image's base profile pulls in ZFS, which we don't need to build.
   boot.supportedFilesystems.zfs = lib.mkForce false;
 
-  # Video decoding needs a large contiguous memory pool.
+  # GPU userspace drivers; without them Qt can't open the display.
+  hardware.graphics.enable = true;
+
+  # Display and video decoding need a large contiguous memory pool (the default
+  # is too small). The Pi 400 can't reserve 512 MiB and then falls back to 32.
   hardware.raspberry-pi.config.all.dt-overlays.vc4-kms-v3d = {
     enable = true;
-    params.cma-512.enable = true;
+    params.cma-256.enable = true;
   };
 
   users.users.couch = {
