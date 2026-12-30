@@ -31,7 +31,9 @@ let
       card=''${connector##*/}
       card=''${card%%-*}
     done
-    echo "{ \"device\": \"/dev/dri/$card\" }" > "$RUNTIME_DIRECTORY/kms.json"
+    # The TV prefers 4096x2160 at 30 Hz, which halves the frame rate and
+    # pillarboxes the 16:9 stream.
+    echo "{ \"device\": \"/dev/dri/$card\", \"outputs\": [ { \"name\": \"HDMI1\", \"mode\": \"1920x1080@60\" } ] }" > "$RUNTIME_DIRECTORY/kms.json"
     export QT_QPA_EGLFS_KMS_CONFIG="$RUNTIME_DIRECTORY/kms.json"
     exec ${moonlight}/bin/moonlight
   '';
