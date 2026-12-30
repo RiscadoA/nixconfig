@@ -6,6 +6,18 @@
 # Mercury system configuration.
 
 { config, pkgs, options, inputs, lib, configDir, ... }:
+let
+  # Borrows europa's Steam Controller puck for as long as this runs.
+  borrowPuck = pkgs.writeShellScript "borrow-puck" ''
+    set -eu
+    exec 3<>/dev/tcp/europa.local/3241
+    read -r -t 10 busid <&3
+    ${config.boot.kernelPackages.usbip}/bin/usbip attach -r europa.local -b "$busid"
+    ${pkgs.coreutils}/bin/cat <&3
+  '';
+
+  puck = action: "/run/current-system/sw/bin/systemctl ${action} --no-block steam-puck.service";
+in
 {
   # Modules configuration.
   modules = {
@@ -162,6 +174,23 @@
   # Resolve .local names (europa.local).
   services.avahi.nssmdns4 = true;
 
+  # The Steam Controller by the TV, forwarded from europa while streaming.
+  boot.kernelModules = [ "vhci-hcd" ];
+  systemd.services.steam-puck = {
+    description = "Steam Controller puck from europa";
+    serviceConfig.ExecStart = borrowPuck;
+  };
+  # Sunshine runs as guest, which may start and stop just that service.
+  security.polkit.extraConfig = ''
+    polkit.addRule(function(action, subject) {
+      if (action.id == "org.freedesktop.systemd1.manage-units" &&
+          action.lookup("unit") == "steam-puck.service" &&
+          subject.user == "guest") {
+        return polkit.Result.YES;
+      }
+    });
+  '';
+
   services.sunshine = {
     applications.apps = [
       {
@@ -169,12 +198,19 @@
         detached = [ "${pkgs.util-linux}/bin/setsid /run/current-system/sw/bin/steam steam://open/bigpicture" ];
         prep-cmd = [
           {
-            do = "";
+            do = puck "start";
             undo = "${pkgs.util-linux}/bin/setsid /run/current-system/sw/bin/steam steam://close/bigpicture";
+          }
+          {
+            do = "";
+            undo = puck "stop";
           }
         ];
       }
-      { name = "Desktop"; }
+      {
+        name = "Desktop";
+        prep-cmd = [ { do = puck "start"; undo = puck "stop"; } ];
+      }
       {
         name = "Shut down mercury";
         detached = [ "/run/current-system/sw/bin/systemctl poweroff" ];

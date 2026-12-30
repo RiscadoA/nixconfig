@@ -7,7 +7,7 @@
 # vendor kernel comes from its binary cache) and imports neither our modules
 # nor home-manager.
 
-{ pkgs, lib, nixos-raspberrypi, ... }:
+{ config, pkgs, lib, nixos-raspberrypi, ... }:
 let
   # The Raspberry Pi FFmpeg fork, needed for efficient hardware decoding.
   # Built against the regular dependencies (not `pkgs.rpi`), so that only FFmpeg
@@ -17,6 +17,23 @@ let
     ffmpegVariant = "small";
   };
   moonlight = pkgs.moonlight-qt.override { inherit ffmpeg; };
+
+  usbip = config.boot.kernelPackages.usbip;
+
+  lendPuck = pkgs.writeShellScript "lend-puck" ''
+    set -eu
+    for device in /sys/bus/usb/devices/*; do
+      if [ "$(cat "$device/idVendor" 2>/dev/null):$(cat "$device/idProduct" 2>/dev/null)" = 28de:1304 ]; then
+        busid=''${device##*/}
+      fi
+    done
+    [ -n "''${busid:-}" ] || exit 0
+
+    ${usbip}/bin/usbip bind -b "$busid" >&2
+    trap '${usbip}/bin/usbip unbind -b "$busid" >&2' EXIT
+    echo "$busid"
+    ${pkgs.coreutils}/bin/cat > /dev/null || true
+  '';
 
   sshKeys = [
     # The key on mercury, used to deploy updates.
@@ -94,6 +111,11 @@ in
     };
   };
 
+  # The login prompt on tty1 would take the screen (and stop Moonlight) whenever
+  # a `nixos-rebuild switch` started it.
+  systemd.services."getty@tty1".enable = false;
+  systemd.services."autovt@tty1".enable = false;
+
   # Sound goes to the TV.
   environment.etc."asound.conf".text = ''
     pcm.!default "sysdefault:CARD=vc4hdmi0"
@@ -118,6 +140,39 @@ in
   # Joined to the tailnet by hand (`tailscale up`), so no auth key ends up in
   # the image or the repo.
   services.tailscale.enable = true;
+
+  # The Steam Controller puck plugged into europa is lent to mercury over USB/IP
+  # while a stream runs, so Steam sees the real controller. mercury asks for it
+  # by connecting to port 3241, and it comes back when that connection closes.
+  boot.kernelModules = [ "usbip-host" ];
+
+  systemd.services.usbipd = {
+    description = "USB/IP daemon";
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig.ExecStart = "${usbip}/bin/usbipd";
+  };
+
+  systemd.sockets.steam-puck = {
+    wantedBy = [ "sockets.target" ];
+    socketConfig = {
+      ListenStream = 3241;
+      Accept = true;
+      MaxConnections = 1;
+      KeepAlive = true;
+    };
+  };
+
+  systemd.services."steam-puck@" = {
+    description = "Lend the Steam Controller puck";
+    serviceConfig = {
+      ExecStart = lendPuck;
+      StandardInput = "socket";
+      StandardError = "journal";
+    };
+  };
+
+  # USB/IP has no authentication: only reachable from the wired LAN.
+  networking.firewall.interfaces.end0.allowedTCPPorts = [ 3240 3241 ];
 
   services.openssh.enable = true;
   users.users.root.openssh.authorizedKeys.keys = sshKeys;
