@@ -131,7 +131,42 @@
     pulse.enable = true;
   };
 
+  # Boot straight into guest, so the living room can stream without anyone at
+  # the desk. Logging out brings up the usual greeter.
+  services.greetd.settings.initial_session = {
+    user = "guest";
+    command = "${config.programs.niri.package}/bin/niri-session";
+  };
+
+  # Only guest serves streams: the TV can never reach another user's session.
+  systemd.user.services.sunshine.unitConfig.ConditionUser = "guest";
+
+  # Cache for europa's (Raspberry Pi) kernel and video packages.
+  nix.settings = {
+    extra-substituters = [ "https://nixos-raspberrypi.cachix.org" ];
+    extra-trusted-public-keys = [
+      "nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI="
+    ];
+  };
+
   services.sunshine = {
+    applications.apps = [
+      {
+        name = "Steam";
+        detached = [ "${pkgs.util-linux}/bin/setsid /run/current-system/sw/bin/steam steam://open/bigpicture" ];
+        prep-cmd = [
+          {
+            do = "";
+            undo = "${pkgs.util-linux}/bin/setsid /run/current-system/sw/bin/steam steam://close/bigpicture";
+          }
+        ];
+      }
+      { name = "Desktop"; }
+      {
+        name = "Shut down mercury";
+        detached = [ "/run/current-system/sw/bin/systemctl poweroff" ];
+      }
+    ];
     package = pkgs.unstable.sunshine;
     enable = true;
     autoStart = true;

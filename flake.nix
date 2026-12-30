@@ -20,6 +20,8 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     niri-flake.url = "github:sodiboo/niri-flake";
+    # Deliberately doesn't follow our nixpkgs, so its binary cache is usable.
+    nixos-raspberrypi.url = "github:nvmd/nixos-raspberrypi/main";
   };
 
   outputs = inputs @ { self, ... }:
@@ -134,11 +136,15 @@
                 users);
           };
         })
-        (attrNames (removeAttrs (readDir dir) [ "system.nix" "home.nix" ])));
+        (attrNames (removeAttrs (readDir dir) [ "system.nix" "home.nix" "europa" ])));
     in
     {
       overlays = mkOverlays ./overlays;
-      nixosConfigurations = mkHosts ./hosts;
+      nixosConfigurations = mkHosts ./hosts // {
+        europa = inputs.nixos-raspberrypi.lib.nixosSystem {
+          modules = [ ./hosts/europa/system.nix ];
+        };
+      };
       devShells.x86_64-linux.default = (pkgs "x86_64-linux").mkShell {
         packages = [
           inputs.agenix.packages.x86_64-linux.default
