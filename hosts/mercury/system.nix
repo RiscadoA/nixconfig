@@ -170,7 +170,12 @@
         detached = [ "/run/current-system/sw/bin/systemctl poweroff" ];
       }
     ];
-    package = pkgs.unstable.sunshine;
+    # CUDA is needed for NVENC, otherwise it encodes on the CPU. CUDA 13
+    # dropped the GTX 980's generation.
+    package = pkgs.unstable.sunshine.override {
+      cudaSupport = true;
+      cudaPackages = pkgs.unstable.cudaPackages_12_9;
+    };
     enable = true;
     autoStart = true;
     capSysAdmin = true;
