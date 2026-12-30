@@ -107,6 +107,10 @@ in
     };
   };
 
+  # Joined to the tailnet by hand (`tailscale up`), so no auth key ends up in
+  # the image or the repo.
+  services.tailscale.enable = true;
+
   services.openssh.enable = true;
   users.users.root.openssh.authorizedKeys.keys = sshKeys;
 
