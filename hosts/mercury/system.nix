@@ -41,7 +41,6 @@
     pkgs.bindfs
   ];
 
-  services.thermald.enable = true;
   powerManagement.cpuFreqGovernor = "performance";
 
   # Required by vscode
@@ -56,6 +55,11 @@
         device = "nodev";
         efiSupport = true;
         default = "saved";
+        # Also use GRUB as the fallback loader, in case the firmware forgets its
+        # boot entries (e.g. after a BIOS update).
+        extraInstallCommands = ''
+          ${pkgs.coreutils}/bin/cp /boot/EFI/NixOS-boot/grubx64.efi /boot/EFI/BOOT/BOOTX64.EFI
+        '';
       };
       efi.canTouchEfiVariables = true;
     };
@@ -77,8 +81,14 @@
   # Required even though we're using Wayland
   services.xserver.videoDrivers = [ "nvidia" ];
 
-  # Supposedly better for the ssd
-  fileSystems."/".options = [ "noatime" "nodiratime" "discard" ];
+  # The SSD is trimmed by the weekly fstrim timer, so no "discard" here.
+  fileSystems."/".options = [ "noatime" ];
+
+  nix.gc = {
+    automatic = true;
+    # Keep a month of rollback generations.
+    options = "--delete-older-than 30d";
+  };
 
   networking = {
     firewall.enable = false;
