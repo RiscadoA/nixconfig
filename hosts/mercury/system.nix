@@ -149,6 +149,9 @@
     ];
   };
 
+  # Resolve .local names (europa.local).
+  services.avahi.nssmdns4 = true;
+
   services.sunshine = {
     applications.apps = [
       {
