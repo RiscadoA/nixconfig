@@ -10,20 +10,10 @@
   boot.loader.generic-extlinux-compatible.enable = true;
 
   services.openssh.enable = true;
-  networking.networkmanager = {
-    enable = true;
-    unmanaged = [ "enu1u1" ];
-  };
+  # A freshly flashed card has no passwords set (so no sudo): root over SSH is
+  # the way in.
+  users.users.root.openssh.authorizedKeys.keys =
+    config.users.users.riscadoa.openssh.authorizedKeys.keys;
+  networking.networkmanager.enable = true;
   systemd.services.NetworkManager-wait-online.enable = false;
-
-  networking.interfaces.enu1u1.ipv4 = {
-    addresses = [{
-      address = "10.0.0.2";
-      prefixLength = 32;
-    }];
-    routes = [{
-      address = "10.0.0.1";
-      prefixLength = 32;
-    }];
-  };
 }
