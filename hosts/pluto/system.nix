@@ -37,6 +37,12 @@
         
         rewrite name actual.home.riscadoa.com pluto.home.riscadoa.com
         rewrite name mealie.home.riscadoa.com pluto.home.riscadoa.com
+        rewrite name jellyfin.home.riscadoa.com pluto.home.riscadoa.com
+        rewrite name seerr.home.riscadoa.com pluto.home.riscadoa.com
+        rewrite name radarr.home.riscadoa.com pluto.home.riscadoa.com
+        rewrite name sonarr.home.riscadoa.com pluto.home.riscadoa.com
+        rewrite name prowlarr.home.riscadoa.com pluto.home.riscadoa.com
+        rewrite name qbittorrent.home.riscadoa.com pluto.home.riscadoa.com
         hosts {
           100.121.196.112 synology.home.riscadoa.com
           100.126.246.110 pluto.home.riscadoa.com
@@ -58,7 +64,7 @@
     allowedUDPPorts = [ 53 22000 ];
   };
 
-  imports = [ ./deployment.nix ];
+  imports = [ ./deployment.nix ./media-proxy.nix ];
 
   nix.gc = {
     automatic = true;
