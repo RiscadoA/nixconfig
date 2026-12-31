@@ -30,9 +30,15 @@ let
     [ -n "''${busid:-}" ] || exit 0
 
     ${usbip}/bin/usbip bind -b "$busid" >&2
-    trap '${usbip}/bin/usbip unbind -b "$busid" >&2' EXIT
+    trap '${usbip}/bin/usbip unbind -b "$busid" >&2 || true' EXIT
     echo "$busid"
-    ${pkgs.coreutils}/bin/cat > /dev/null || true
+    # Until mercury hangs up (end of input) or the puck is unplugged.
+    while [ -e "/sys/bus/usb/devices/$busid/idVendor" ]; do
+      status=0
+      read -r -t 2 _ || status=$?
+      # Above 128 is the timeout; anything else non-zero is end of input.
+      [ "$status" = 0 ] || [ "$status" -gt 128 ] || break
+    done
   '';
 
   sshKeys = [

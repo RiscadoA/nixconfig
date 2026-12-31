@@ -178,7 +178,13 @@ in
   boot.kernelModules = [ "vhci-hcd" ];
   systemd.services.steam-puck = {
     description = "Steam Controller puck from europa";
-    serviceConfig.ExecStart = borrowPuck;
+    serviceConfig = {
+      ExecStart = borrowPuck;
+      # Borrow it again if it is replugged (or europa restarts) mid-stream.
+      Restart = "always";
+      RestartSec = 3;
+    };
+    unitConfig.StartLimitIntervalSec = 0;
   };
   # Sunshine runs as guest, which may start and stop just that service.
   security.polkit.extraConfig = ''
@@ -222,6 +228,9 @@ in
       cudaSupport = true;
       cudaPackages = pkgs.unstable.cudaPackages_12_9;
     };
+    # Without this it also probes the screen share portal, which makes niri ask
+    # for permission at every startup.
+    settings.capture = "wlr";
     enable = true;
     autoStart = true;
     capSysAdmin = true;
