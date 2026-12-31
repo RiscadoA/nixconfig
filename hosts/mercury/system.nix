@@ -18,6 +18,16 @@ let
 
   puck = action: "/run/current-system/sw/bin/systemctl ${action} --no-block steam-puck.service";
 
+  # Invisible display for the headless T3 server, so agents can run graphical
+  # programs (on the GPU) with nobody logged in.
+  headlessSwayConfig = pkgs.writeText "t3-sway.conf" ''
+    output HEADLESS-1 resolution 1920x1080
+    exec ${pkgs.writeShellScript "t3-display-ready" ''
+      printf 'WAYLAND_DISPLAY=%s\nDISPLAY=%s\n' "$WAYLAND_DISPLAY" "$DISPLAY" > "$XDG_RUNTIME_DIR/t3-display.env"
+      ${pkgs.systemd}/bin/systemd-notify --ready
+    ''}
+  '';
+
   # Launcher entry that turns streaming on and off outside the guest account.
   tvStreaming = pkgs.writeShellScriptBin "tv-streaming" ''
     say() { ${pkgs.libnotify}/bin/notify-send --app-name="TV streaming" "TV streaming" "$1"; }
@@ -72,6 +82,9 @@ in
   environment.systemPackages = [
     tvStreaming
     tvStreamingEntry
+    # For agents to screenshot and type into graphical programs.
+    pkgs.grim
+    pkgs.wtype
     pkgs.wineWow64Packages.stable
     pkgs.bindfs
   ];
@@ -199,6 +212,61 @@ in
         "/run/current-system/sw/bin/systemctl --user stop --no-block sunshine.service"
         "/run/current-system/sw/bin/systemctl stop --no-block steam-puck.service"
       ];
+    };
+  };
+
+  # T3 Code reachable without logging in: after a boot, a headless server runs
+  # under riscadoa. Only one server can use ~/.t3, so logging in graphically
+  # stops it (the desktop app takes over) and logging out starts it again.
+  users.users.riscadoa.linger = true;
+  systemd.user.services.t3-headless = {
+    description = "T3 Code server while logged out";
+    wantedBy = [ "default.target" ];
+    wants = [ "t3-display.service" ];
+    after = [ "t3-display.service" ];
+    path = [ "/run/wrappers" "/etc/profiles/per-user/riscadoa" "/run/current-system/sw" ];
+    unitConfig = {
+      ConditionUser = "riscadoa";
+      StartLimitIntervalSec = 0;
+    };
+    environment.XDG_SESSION_TYPE = "wayland";
+    serviceConfig = {
+      EnvironmentFile = "-%t/t3-display.env";
+      # Never alongside a graphical session (e.g. started by a rebuild).
+      ExecCondition = "${pkgs.writeShellScript "no-graphical-session" ''
+        ! /run/current-system/sw/bin/systemctl --user --quiet is-active graphical-session.target
+      ''}";
+      ExecStart = "${pkgs.zsh}/bin/zsh -lc 'exec t3 serve --lan --port 3773'";
+      WorkingDirectory = "%h";
+      Restart = "on-failure";
+      RestartSec = 5;
+    };
+  };
+  systemd.user.services.t3-display = {
+    description = "Headless display for T3 Code agents";
+    partOf = [ "t3-headless.service" ];
+    path = [ pkgs.xwayland "/run/current-system/sw" ];
+    unitConfig.ConditionUser = "riscadoa";
+    environment = {
+      WLR_BACKENDS = "headless";
+      WLR_LIBINPUT_NO_DEVICES = "1";
+    };
+    serviceConfig = {
+      Type = "notify";
+      NotifyAccess = "all";
+      ExecStart = "${pkgs.sway}/bin/sway --unsupported-gpu -c ${headlessSwayConfig}";
+    };
+  };
+  systemd.user.services.t3-handover = {
+    description = "Hand T3 Code over to the graphical session";
+    wantedBy = [ "graphical-session.target" ];
+    partOf = [ "graphical-session.target" ];
+    unitConfig.ConditionUser = "riscadoa";
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = "/run/current-system/sw/bin/systemctl --user stop t3-headless.service";
+      ExecStop = "/run/current-system/sw/bin/systemctl --user start --no-block t3-headless.service";
     };
   };
 
