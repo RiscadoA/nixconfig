@@ -177,8 +177,18 @@ in
     };
   };
 
-  # USB/IP has no authentication: only reachable from the wired LAN.
-  networking.firewall.interfaces.end0.allowedTCPPorts = [ 3240 3241 ];
+  # USB/IP (3240, 3241) has no authentication: only reachable from the wired
+  # LAN. 8096 is the Jellyfin proxy below.
+  networking.firewall.interfaces.end0.allowedTCPPorts = [ 3240 3241 8096 ];
+
+  # Lets the TV reach Jellyfin on the NAS (in another house) over the tailnet,
+  # since it can't run Tailscale itself.
+  systemd.sockets.jellyfin-proxy = {
+    wantedBy = [ "sockets.target" ];
+    listenStreams = [ "8096" ];
+  };
+  systemd.services.jellyfin-proxy.serviceConfig.ExecStart =
+    "${config.systemd.package}/lib/systemd/systemd-socket-proxyd 100.121.196.112:8096";
 
   services.openssh.enable = true;
   users.users.root.openssh.authorizedKeys.keys = sshKeys;
