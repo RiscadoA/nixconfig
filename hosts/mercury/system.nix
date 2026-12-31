@@ -17,6 +17,27 @@ let
   '';
 
   puck = action: "/run/current-system/sw/bin/systemctl ${action} --no-block steam-puck.service";
+
+  # Launcher entry that turns streaming on and off outside the guest account.
+  tvStreaming = pkgs.writeShellScriptBin "tv-streaming" ''
+    say() { ${pkgs.libnotify}/bin/notify-send --app-name="TV streaming" "TV streaming" "$1"; }
+
+    if [ "$USER" = guest ]; then
+      say "Always on in this account."
+    elif systemctl --user --quiet is-active tv-streaming.service; then
+      systemctl --user stop tv-streaming.service && say "Off"
+    else
+      systemctl --user start tv-streaming.service && say "On until you turn it off or log out."
+    fi
+  '';
+
+  tvStreamingEntry = pkgs.makeDesktopItem {
+    name = "tv-streaming";
+    desktopName = "TV streaming";
+    comment = "Turn streaming to the living room on or off";
+    icon = "video-display";
+    exec = "${tvStreaming}/bin/tv-streaming";
+  };
 in
 {
   # Modules configuration.
@@ -49,6 +70,8 @@ in
 
   # Extra packages.
   environment.systemPackages = [
+    tvStreaming
+    tvStreamingEntry
     pkgs.wineWow64Packages.stable
     pkgs.bindfs
   ];
@@ -153,15 +176,31 @@ in
     pulse.enable = true;
   };
 
-  # Boot straight into guest, so the living room can stream without anyone at
-  # the desk. Logging out brings up the usual greeter.
-  services.greetd.settings.initial_session = {
-    user = "guest";
-    command = "${config.programs.niri.package}/bin/niri-session";
+  # Sunshine always serves guest. Other accounts only while they have switched
+  # on tv-streaming, which ends with their graphical session. (`|` means either
+  # condition is enough.)
+  systemd.user.services.sunshine.unitConfig = {
+    ConditionUser = "|guest";
+    ConditionPathExists = "|%t/tv-streaming";
   };
-
-  # Only guest serves streams: the TV can never reach another user's session.
-  systemd.user.services.sunshine.unitConfig.ConditionUser = "guest";
+  systemd.user.services.tv-streaming = {
+    description = "Stream this session to the living room";
+    partOf = [ "graphical-session.target" ];
+    after = [ "graphical-session.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = [
+        "${pkgs.coreutils}/bin/touch %t/tv-streaming"
+        "/run/current-system/sw/bin/systemctl --user start --no-block sunshine.service"
+      ];
+      ExecStop = [
+        "${pkgs.coreutils}/bin/rm -f %t/tv-streaming"
+        "/run/current-system/sw/bin/systemctl --user stop --no-block sunshine.service"
+        "/run/current-system/sw/bin/systemctl stop --no-block steam-puck.service"
+      ];
+    };
+  };
 
   # Cache for europa's (Raspberry Pi) kernel and video packages.
   nix.settings = {
@@ -186,12 +225,12 @@ in
     };
     unitConfig.StartLimitIntervalSec = 0;
   };
-  # Sunshine runs as guest, which may start and stop just that service.
+  # The accounts that stream may start and stop just that service.
   security.polkit.extraConfig = ''
     polkit.addRule(function(action, subject) {
       if (action.id == "org.freedesktop.systemd1.manage-units" &&
           action.lookup("unit") == "steam-puck.service" &&
-          subject.user == "guest") {
+          (subject.user == "guest" || subject.user == "riscadoa")) {
         return polkit.Result.YES;
       }
     });
