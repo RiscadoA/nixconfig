@@ -17,6 +17,13 @@ in
     programs.ssh = {
       enable = true;
       enableDefaultConfig = false;
+
+      # DSM doesn't know the xterm-kitty terminal type.
+      settings."synology synology.home.riscadoa.com" = {
+        HostName = "synology.home.riscadoa.com";
+        User = "RiscadoA";
+        SetEnv.TERM = "xterm-256color";
+      };
     };
   };
 }
