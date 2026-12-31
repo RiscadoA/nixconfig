@@ -150,6 +150,15 @@ in
     };
   };
 
+  # The I225-V sometimes hangs ("transmit queue timed out") and resets, which
+  # ends Sunshine streams. Do packet segmentation on the CPU instead.
+  # Merged into the .link file that wakeOnLan generates: udev applies only one.
+  systemd.network.links."40-enp6s0".linkConfig = {
+    TCPSegmentationOffload = false;
+    TCP6SegmentationOffload = false;
+    GenericSegmentationOffload = false;
+  };
+
   # Share the steam library
   fileSystems."/srv/steam" = {
     device = "/srv/steam-storage";
