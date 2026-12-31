@@ -16,4 +16,12 @@
     config.users.users.riscadoa.openssh.authorizedKeys.keys;
   networking.networkmanager.enable = true;
   systemd.services.NetworkManager-wait-online.enable = false;
+
+  # charon is always on, so it can wake mercury from anywhere on the tailnet.
+  environment.systemPackages = [
+    pkgs.wakeonlan
+    (pkgs.writeShellScriptBin "wake-mercury" ''
+      exec ${pkgs.wakeonlan}/bin/wakeonlan 50:eb:f6:21:87:74
+    '')
+  ];
 }
