@@ -205,6 +205,19 @@ in
     ConditionUser = "|guest";
     ConditionPathExists = "|%t/tv-streaming";
   };
+  # Records Steam Controller input so dropouts can be debugged afterwards:
+  # `journalctl --user -u puck-recorder`.
+  systemd.user.services.puck-recorder = {
+    description = "Steam Controller puck flight recorder";
+    wantedBy = [ "graphical-session.target" ];
+    partOf = [ "graphical-session.target" ];
+    serviceConfig = {
+      ExecStart = "${pkgs.perl}/bin/perl ${./puck-recorder.pl}";
+      Restart = "on-failure";
+      RestartSec = 5;
+    };
+  };
+
   systemd.user.services.tv-streaming = {
     description = "Stream this session to the living room";
     partOf = [ "graphical-session.target" ];
