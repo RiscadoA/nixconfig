@@ -9,6 +9,7 @@
 let
   inherit (lib) mkEnableOption mkIf;
   cfg = config.modules.desktop.hyprland;
+  keepassxc = config.modules.desktop.apps.keepassxc.enable;
 in
 {
   options.modules.desktop.hyprland.enable = mkEnableOption "hyprland";
@@ -40,11 +41,12 @@ in
         };
         exec-once = [
           "wl-paste --watch cliphist store"
-        ];
+        ] ++ lib.optional keepassxc "keepassxc --minimized";
         monitor = ", highrr, auto, auto";
         bind = [
           "$mod, S, exec, rofi -show window -show-icons"
-          "$mod, P, exec, rofi-pass"
+          "$mod, P, exec, ${if keepassxc then "keepmenu -C" else "rofi-pass"}"
+          "$mod CTRL, P, exec, rofi-pass"
           "$mod, D, exec, rofi -show drun -show-icons -sort"
           "$mod SHIFT, D, exec, rofi -show run -sort"
           "$mod, C, exec, rofi -modi clipboard:${pkgs.cliphist}/bin/cliphist-rofi-img -show clipboard -show-icons"

@@ -20,6 +20,7 @@
           sharedVault = "/home/riscadoa/documents/Shared Notes";
         };
         firefox.enable = true;
+        keepassxc.enable = true;
         discord.enable = true;
         spotify.enable = true;
       };

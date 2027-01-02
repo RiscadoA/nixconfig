@@ -9,6 +9,7 @@
 let
   inherit (lib) mkEnableOption mkOption types mkIf;
   cfg = config.modules.desktop.niri;
+  keepassxc = config.modules.desktop.apps.keepassxc.enable;
 
   fuzzel-run = pkgs.writeShellScriptBin "fuzzel-run" ''
     history_file="$HOME/.cache/fuzzel-run-history"
@@ -51,7 +52,7 @@ in
       settings = {
         spawn-at-startup = [
           { command = [ "wl-paste" "--watch" "cliphist" "store" ]; }
-        ];
+        ] ++ lib.optional keepassxc { command = [ "keepassxc" "--minimized" ]; };
 
         input = {
           keyboard.xkb.layout = cfg.keyboardLayout;
@@ -140,7 +141,8 @@ in
           "Mod+D".action.spawn = "${pkgs.fuzzel}/bin/fuzzel";
           "Mod+Shift+D".action.spawn = "${fuzzel-run}/bin/fuzzel-run";
           "Mod+C".action.spawn = [ "${pkgs.rofi}/bin/rofi" "-modi" "clipboard:cliphist-rofi-img" "-show" "clipboard" "-show-icons" ];
-          "Mod+P".action.spawn = "rofi-pass";
+          "Mod+P".action.spawn = if keepassxc then [ "keepmenu" "-C" ] else "rofi-pass";
+          "Mod+Ctrl+P".action.spawn = "rofi-pass";
           "Print".action.screenshot = [];
           "Mod+Shift+P".action.screenshot = [];
 
