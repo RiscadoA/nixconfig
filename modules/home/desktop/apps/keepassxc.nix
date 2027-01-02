@@ -5,40 +5,23 @@
 #
 # KeePassXC home configuration, with browser integration and a rofi menu.
 
-{ lib, config, pkgs, ... }:
+{ lib, config, pkgs, configDir, ... }:
 let
   inherit (lib) mkEnableOption mkIf;
   cfg = config.modules.desktop.apps.keepassxc;
 
-  # keepmenu calls a bare wl-copy. Mark what it copies as sensitive, so that
-  # cliphist doesn't keep passwords in its history.
-  sensitive-wl-copy = pkgs.writeShellScriptBin "wl-copy" ''
-    exec ${pkgs.wl-clipboard}/bin/wl-copy --sensitive "$@"
-  '';
+  python = pkgs.python3.withPackages (ps: [ ps.pykeepass ]);
 
-  keepmenu = pkgs.writeShellScriptBin "keepmenu" ''
-    PATH=${lib.makeBinPath [ sensitive-wl-copy pkgs.wtype ]}:$PATH
-    exec ${pkgs.keepmenu}/bin/keepmenu "$@"
+  rofi-keepass = pkgs.writeShellScriptBin "rofi-keepass" ''
+    PATH=${lib.makeBinPath [ config.programs.rofi.package pkgs.wl-clipboard pkgs.keyutils ]}:$PATH
+    exec ${python}/bin/python3 -I ${configDir + "/rofi-keepass.py"}
   '';
 in
 {
   options.modules.desktop.apps.keepassxc.enable = mkEnableOption "keepassxc";
 
   config = mkIf cfg.enable {
-    home.packages = [ pkgs.keepassxc keepmenu ];
-
-    xdg.configFile."keepmenu/config.ini".text = ''
-      [dmenu]
-      dmenu_command = ${config.programs.rofi.package}/bin/rofi -dmenu -i
-
-      [dmenu_passphrase]
-      obscure = True
-
-      [database]
-      database_1 = ${config.home.homeDirectory}/passwords/passwords.kdbx
-      pw_cache_period_min = 60
-      type_library = wtype
-    '';
+    home.packages = [ pkgs.keepassxc rofi-keepass ];
 
     programs.firefox = mkIf config.modules.desktop.apps.firefox.enable {
       nativeMessagingHosts = [ pkgs.keepassxc ];

@@ -45,7 +45,7 @@ in
         monitor = ", highrr, auto, auto";
         bind = [
           "$mod, S, exec, rofi -show window -show-icons"
-          "$mod, P, exec, ${if keepassxc then "keepmenu -C" else "rofi-pass"}"
+          "$mod, P, exec, ${if keepassxc then "rofi-keepass" else "rofi-pass"}"
           "$mod CTRL, P, exec, rofi-pass"
           "$mod, D, exec, rofi -show drun -show-icons -sort"
           "$mod SHIFT, D, exec, rofi -show run -sort"
