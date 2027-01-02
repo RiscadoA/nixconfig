@@ -13,7 +13,9 @@ let
     exec 3<>/dev/tcp/europa.local/3241
     read -r -t 10 busid <&3
     ${config.boot.kernelPackages.usbip}/bin/usbip attach -r europa.local -b "$busid"
-    ${pkgs.coreutils}/bin/cat <&3
+    # europa sends a line every 2 s. Silence means the connection is dead (it
+    # rebooted, say), so exit and let systemd reconnect.
+    while read -r -t 10 _ <&3; do :; done
   '';
 
   puck = action: "/run/current-system/sw/bin/systemctl ${action} --no-block steam-puck.service";

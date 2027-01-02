@@ -34,6 +34,8 @@ let
     echo "$busid"
     # Until mercury hangs up (end of input) or the puck is unplugged.
     while [ -e "/sys/bus/usb/devices/$busid/idVendor" ]; do
+      # Heartbeat: mercury reconnects when it stops, e.g. after we reboot.
+      echo
       status=0
       read -r -t 2 _ || status=$?
       # Above 128 is the timeout; anything else non-zero is end of input.
